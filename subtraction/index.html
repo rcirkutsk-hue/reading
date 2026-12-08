@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вычитание в столбик — генератор примеров</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            background: #e8e0f0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            background: #ffffff;
+            border-radius: 48px;
+            padding: 40px 50px 50px;
+            max-width: 1100px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 4px solid #6c3399;
+            transition: all 0.2s;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d1b3d;
+        }
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .controls label {
+            font-size: 16px;
+            font-weight: 600;
+            color: #5a3d73;
+        }
+        .controls select, .controls button {
+            padding: 8px 16px;
+            border-radius: 30px;
+            border: 2px solid #d4c2df;
+            background: #faf8fc;
+            font-size: 16px;
+            font-weight: 600;
+            color: #2d1b3d;
+            outline: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .controls select:focus, .controls button:hover {
+            border-color: #6c3399;
+            background: #f3edf8;
+        }
+        .controls button {
+            background: #6c3399;
+            color: #fff;
+            border-color: #6c3399;
+        }
+        .controls button:hover {
+            background: #7d44aa;
+        }
+        .stats {
+            font-size: 18px;
+            font-weight: 600;
+            color: #5a3d73;
+            background: #f3edf8;
+            padding: 8px 24px;
+            border-radius: 40px;
+            display: flex;
+            gap: 24px;
+        }
+        .stats span { white-space: nowrap; }
+        .stats .errors { color: #c0392b; }
+        .stats .progress { color: #2d1b3d; }
+
+        .problem-area {
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 30px 20px 20px;
+            border: 1px solid #e8e0f0;
+            margin-top: 10px;
+        }
+        .column-subtraction {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Courier New', 'Consolas', monospace;
+            font-weight: 700;
+            font-size: 32px;
+            color: #1d0b2b;
+            padding: 6px 0;
+        }
+        .sub-row {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            width: 100%;
+            gap: 6px;
+            margin: 2px 0;
+            align-items: center;
+        }
+        .cell {
+            min-width: 60px;
+            text-align: center;
+            padding: 6px 0;
+            line-height: 1.4;
+            position: relative;
+        }
+        .cell.minuend-digit {
+            border-bottom: 1px solid #c5b5d1;
+            font-size: 36px;
+            cursor: pointer;
+        }
+        .cell.subtrahend-digit {
+            border-bottom: 2px solid #b39fc0;
+            font-size: 36px;
+        }
+        .cell.result-digit {
+            border-bottom: none;
+            font-size: 38px;
+        }
+        .cell .digit-text {
+            font-size: 36px;
+            padding: 4px 0;
+            display: inline-block;
+        }
+        .cell input {
+            width: 60px;
+            height: 60px;
+            font-size: 36px;
+            font-weight: 700;
+            text-align: center;
+            border: 3px solid #d4c2df;
+            border-radius: 16px;
+            background: #fff;
+            color: #1d0b2b;
+            outline: none;
+            transition: 0.2s;
+            font-family: 'Courier New', monospace;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .cell input:focus {
+            border-color: #6c3399;
+            box-shadow: 0 0 0 4px rgba(108,51,153,0.15);
+        }
+        .cell input:disabled {
+            opacity: 0.5;
+            background: #f3edf8;
+            cursor: not-allowed;
+        }
+        .cell input.correct {
+            border-color: #27ae60;
+            background: #eafaf1;
+        }
+        .cell input.wrong {
+            border-color: #e74c3c;
+            background: #fdedeb;
+        }
+        .cell input.no-color {
+            border-color: #d4c2df;
+            background: #fff;
+        }
+
+        .compare-btn {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            line-height: 32px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #6c3399;
+            background: #ede6f5;
+            border-radius: 50%;
+            cursor: pointer;
+            user-select: none;
+            transition: 0.2s;
+            border: 2px solid transparent;
+            margin: 0 2px;
+        }
+        .compare-btn:hover {
+            background: #dcc4ec;
+            transform: scale(1.05);
+        }
+        .compare-btn.selected {
+            border-color: #6c3399;
+            background: #dcc4ec;
+        }
+        .compare-btn.wrong {
+            border-color: #e74c3c;
+            background: #fdedeb;
+            color: #e74c3c;
+        }
+        .compare-btn.correct-symbol {
+            border-color: #27ae60;
+            background: #eafaf1;
+            color: #27ae60;
+        }
+
+        .borrow-mark {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: 'Segoe UI', sans-serif;
+            opacity: 0;
+            transition: 0.3s;
+            pointer-events: none;
+            display: block;
+            width: 100%;
+            text-align: center;
+        }
+        .borrow-mark.show {
+            opacity: 1;
+        }
+        .borrow-mark.minus { color: #c0392b; }
+        .borrow-mark.plus { color: #2980b9; }
+
+        @keyframes blink-orange {
+            0% { background: #fef5e7; border-color: #e67e22; }
+            50% { background: #fdebd0; border-color: #e67e22; }
+            100% { background: #fef5e7; border-color: #e67e22; }
+        }
+        .cell.blink-borrow {
+            animation: blink-orange 0.6s infinite;
+            border-radius: 8px;
+            padding: 4px 10px;
+            display: inline-block;
+        }
+
+        .active-digit {
+            border: 3px solid #6c3399;
+            border-radius: 12px;
+            padding: 4px 8px;
+            background: #f3edf8;
+        }
+
+        .line-row {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            margin: 8px 0;
+        }
+        .line-row hr {
+            border: none;
+            border-top: 3px solid #2d1b3d;
+            margin: 0;
+        }
+
+        .feedback {
+            margin-top: 24px;
+            padding: 14px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            background: #f3edf8;
+            color: #2d1b3d;
+            min-height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        .feedback.success { background: #eafaf1; color: #1a6e3a; }
+        .feedback.error { background: #fdedeb; color: #922b21; }
+        .feedback.info { background: #eaf2f8; color: #1a5276; }
+        .feedback .emoji { font-size: 26px; }
+
+        .btn-reset {
+            margin-top: 20px;
+            padding: 12px 36px;
+            border: none;
+            border-radius: 40px;
+            background: #6c3399;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 14px rgba(108,51,153,0.3);
+        }
+        .btn-reset:hover { background: #7d44aa; transform: translateY(-2px); }
+
+        .minus-sign-in-signrow {
+            font-size: 36px;
+            font-weight: 700;
+            color: #1d0b2b;
+            min-width: 44px;
+            text-align: center;
+            margin-right: 4px;
+        }
+
+        @media (max-width: 800px) {
+            .container { padding: 20px; }
+            .cell { min-width: 44px; }
+            .cell input { width: 44px; height: 48px; font-size: 28px; }
+            .compare-btn { width: 28px; height: 28px; line-height: 28px; font-size: 16px; }
+            .line-row hr { width: calc(4 * 44px + 3 * 6px); }
+            .stats { font-size: 16px; gap: 16px; flex-wrap: wrap; }
+            .minus-sign-in-signrow { font-size: 28px; min-width: 34px; }
+            .header h1 { font-size: 22px; }
+            .controls { gap: 10px; }
+            .controls select, .controls button { padding: 6px 12px; font-size: 14px; }
+        }
+        @media (max-width: 520px) {
+            .cell { min-width: 36px; }
+            .cell input { width: 36px; height: 40px; font-size: 22px; }
+            .compare-btn { width: 24px; height: 24px; line-height: 24px; font-size: 14px; }
+            .line-row hr { width: calc(4 * 36px + 3 * 6px); }
+            .container { padding: 16px; }
+            .header h1 { font-size: 18px; }
+            .stats { font-size: 14px; padding: 4px 12px; gap: 10px; }
+            .controls { flex-direction: column; align-items: stretch; }
+        }
+    
+        /* Shared column geometry for every viewport. */
+        body { padding: clamp(6px, 2vw, 20px); align-items: safe center; }
+        .container { min-width: 0; padding: clamp(10px, 3vw, 40px); border-radius: clamp(18px, 4vw, 48px); }
+        .problem-area { padding: 12px 4px; min-width: 0; }
+        .column-subtraction { --cell-size: clamp(34px, 11vw, 60px); --gap: clamp(3px, 1vw, 6px); }
+        .sub-row { display: grid; grid-template-columns: repeat(var(--digits), var(--cell-size)); gap: var(--gap); position: relative; }
+        .cell { width: var(--cell-size); min-width: 0; padding: 3px 0; }
+        .cell input { width: 100%; height: clamp(42px, 12vw, 60px); padding: 0; }
+        .cell .digit-text { font-size: clamp(24px, 7vw, 36px); }
+        .sign-row { position: relative; }
+        .sign-row > .cell:first-child { position: absolute; width: 24px; left: calc(50% - (var(--digits) * var(--cell-size) + (var(--digits) - 1) * var(--gap)) / 2 - 26px); }
+        .minus-sign-in-signrow { min-width: 0; margin: 0; font-size: 24px; }
+        .line-row hr { width: calc(var(--digits) * var(--cell-size) + (var(--digits) - 1) * var(--gap)); }
+        .cell.minuend-digit { background: transparent; color: inherit; border: 0; border-bottom: 1px solid #c5b5d1; font: inherit; }
+        .cell.minuend-digit:disabled { opacity: 1; cursor: default; }
+        .active-digit { outline: 2px solid #6c3399; border-radius: 8px; padding: 3px 0; }
+        .cell.blink-borrow { padding: 3px 0; }
+        .compare-btn { width: 100%; max-width: 44px; height: 40px; line-height: normal; margin: 0; }
+        .compare-btn:disabled { cursor: default; }
+        button:focus-visible, select:focus-visible { outline: 3px solid #2980b9; outline-offset: 2px; }
+        .header, .controls, .stats { min-width: 0; max-width: 100%; }
+        .feedback { font-size: clamp(14px, 4vw, 18px); overflow-wrap: anywhere; }
+        @media (max-width: 520px) { .header { gap: 10px; } .controls { width: 100%; } .stats { width: 100%; justify-content: center; } .borrow-mark { font-size: 16px; } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .cell.blink-borrow { outline: 2px solid #e67e22; } }
+    </style>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#6c3399">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+</head>
+<body>
+<div class="container" id="app">
+    <div class="header">
+        <h1>🧮 Вычитание в столбик</h1>
+        <div class="controls">
+            <label>Разрядов:
+                <select id="digitsSelect">
+                    <option value="2">2</option>
+                    <option value="3" selected>3</option>
+                    <option value="4">4</option>
+                </select>
+            </label>
+            <label>Заёмов:
+                <select id="borrowSelect">
+                    <option value="0">0</option>
+                    <option value="1" selected>1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="mixed">Смешанный</option>
+                </select>
+            </label>
+            <button id="generateBtn">🎲 Сгенерировать</button>
+        </div>
+        <div class="stats">
+            <span class="progress">Шаг <span id="stepNum">1</span> из <span id="totalSteps">3</span></span>
+            <span class="errors">Ошибок: <span id="errorCount">0</span></span>
+        </div>
+    </div>
+
+    <div class="problem-area">
+        <div class="column-subtraction" id="columnContainer"></div>
+        <div class="feedback" id="feedback" role="status" aria-live="polite"><span class="emoji">✏️</span> Нажми «?» и выбери знак сравнения</div>
+    </div>
+
+    <div style="text-align: center; margin-top: 20px;">
+        <button class="btn-reset" id="resetBtn">🔄 Начать заново</button>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    // ---------- Генератор примеров ----------
+    function generateExample(numDigits, borrowMode) {
+        const random = n => Math.floor(Math.random() * n);
+        const count = borrowMode === 'mixed' ? random(numDigits) : Math.min(Number(borrowMode), numDigits - 1);
+        const needBorrow = Array(numDigits).fill(false);
+        const indices = Array.from({length: numDigits - 1}, (_, i) => i + 1);
+        for (let i = indices.length - 1; i > 0; i--) {
+            const j = random(i + 1);
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        indices.slice(0, count).forEach(i => needBorrow[i] = true);
+        const minuend = [], subtrahend = [], result = [];
+        for (let i = numDigits - 1; i >= 0; i--) {
+            const incoming = needBorrow[i + 1] ? 1 : 0;
+            const pairs = [];
+            for (let a = i === 0 ? 1 : 0; a <= 9; a++) {
+                for (let b = i === 0 ? 1 : 0; b <= 9; b++) {
+                    if ((a - incoming < b) === needBorrow[i]) pairs.push([a,b]);
+                }
+            }
+            const [a,b] = pairs[random(pairs.length)];
+            minuend[i] = a; subtrahend[i] = b;
+            result[i] = a - incoming + (needBorrow[i] ? 10 : 0) - b;
+        }
+        return {minuend, subtrahend, needBorrow, result};
+    }
+
+    // ---------- Глобальные переменные ----------
+    let currentExample = null;
+    let state = {};
+    let NUM_DIGITS = 3;
+
+    const columnContainer = document.getElementById('columnContainer');
+    const feedbackEl = document.getElementById('feedback');
+    const stepNumEl = document.getElementById('stepNum');
+    const totalStepsEl = document.getElementById('totalSteps');
+    const errorCountEl = document.getElementById('errorCount');
+    const resetBtn = document.getElementById('resetBtn');
+    const generateBtn = document.getElementById('generateBtn');
+    const digitsSelect = document.getElementById('digitsSelect');
+    const borrowSelect = document.getElementById('borrowSelect');
+
+    // ---------- Инициализация состояния ----------
+    function initState(example) {
+        const digits = example.minuend.length;
+        return {
+            currentIdx: digits - 1,
+            answers: Array(digits).fill(null),
+            selectedSign: Array(digits).fill(null),
+            borrowDone: Array(digits).fill(false),
+            checked: Array(digits).fill(false),
+            correct: Array(digits).fill(false),
+            errors: 0,
+            step: 1,
+            finished: false,
+            inputs: [],
+            compareBtns: [],
+            plusMarks: [],
+            minusMarks: [],
+            minCells: []
+        };
+    }
+
+    // ---------- Вспомогательные функции ----------
+    function getCorrectResult(idx) { return currentExample.result[idx]; }
+
+    function getResultWithoutBorrow(idx) {
+        return Math.abs(currentExample.minuend[idx] - (currentExample.needBorrow[idx + 1] ? 1 : 0) - currentExample.subtrahend[idx]);
+    }
+
+    // Теперь возвращаем правильный знак: '<', '>' или '='
+    function getCorrectSign(idx) {
+        const minuend = currentExample.minuend[idx];
+        const subtrahend = currentExample.subtrahend[idx];
+        // Учитываем, что младший разряд мог занять
+        let minuendVal = minuend;
+        if (idx < NUM_DIGITS - 1 && currentExample.needBorrow[idx + 1]) {
+            minuendVal -= 1;
+        }
+        // Сравниваем с вычитаемым
+        if (minuendVal < subtrahend) {
+            return '<';
+        } else if (minuendVal > subtrahend) {
+            return '>';
+        } else {
+            return '=';
+        }
+    }
+
+    // ---------- Рендеринг ----------
+    function render() {
+        const digits = currentExample.minuend.length;
+        columnContainer.style.setProperty('--digits', digits);
+        NUM_DIGITS = digits;
+        totalStepsEl.textContent = digits;
+
+        if (!state.inputs || state.inputs.length !== digits) {
+            state = initState(currentExample);
+        }
+
+        columnContainer.innerHTML = '';
+
+        const plusRow = document.createElement('div');
+        plusRow.className = 'sub-row';
+        const minusRow = document.createElement('div');
+        minusRow.className = 'sub-row';
+        const minuendRow = document.createElement('div');
+        minuendRow.className = 'sub-row';
+        const signRow = document.createElement('div');
+        signRow.className = 'sub-row sign-row';
+        signRow.style.margin = '2px 0';
+        const subtrahendRow = document.createElement('div');
+        subtrahendRow.className = 'sub-row';
+        const resultRow = document.createElement('div');
+        resultRow.className = 'sub-row';
+
+        state.plusMarks = [];
+        state.minusMarks = [];
+        state.compareBtns = [];
+        state.inputs = [];
+        state.minCells = [];
+
+        // Минус в строке знаков
+        const minusCell = document.createElement('div');
+        minusCell.className = 'cell';
+        
+        minusCell.style.display = 'flex';
+        minusCell.style.alignItems = 'center';
+        minusCell.style.justifyContent = 'center';
+        const minusSpan = document.createElement('span');
+        minusSpan.className = 'minus-sign-in-signrow';
+        minusSpan.textContent = '−';
+        minusCell.appendChild(minusSpan);
+        signRow.appendChild(minusCell);
+
+        for (let i = 0; i < digits; i++) {
+            // +10
+            const plusCell = document.createElement('div');
+            plusCell.className = 'cell';
+            
+            const plusMark = document.createElement('span');
+            plusMark.className = 'borrow-mark plus';
+            plusMark.textContent = '+10';
+            plusCell.appendChild(plusMark);
+            plusRow.appendChild(plusCell);
+            state.plusMarks[i] = plusMark;
+
+            // -1
+            const minusCell2 = document.createElement('div');
+            minusCell2.className = 'cell';
+            
+            const minusMark = document.createElement('span');
+            minusMark.className = 'borrow-mark minus';
+            minusMark.textContent = '−1';
+            minusCell2.appendChild(minusMark);
+            minusRow.appendChild(minusCell2);
+            state.minusMarks[i] = minusMark;
+
+            // Уменьшаемое
+            const minCell = document.createElement('button');
+            minCell.type = 'button';
+            minCell.setAttribute('aria-label', `Занять из разряда ${digits-i}`);
+            minCell.className = 'cell minuend-digit';
+            const spanMin = document.createElement('span');
+            spanMin.className = 'digit-text';
+            spanMin.textContent = currentExample.minuend[i];
+            minCell.appendChild(spanMin);
+            minCell.dataset.idx = i;
+            minCell.classList.add('minuend-cell');
+            minuendRow.appendChild(minCell);
+            state.minCells[i] = minCell;
+
+            // Знак сравнения
+            const signCell = document.createElement('div');
+            signCell.className = 'cell';
+            
+            signCell.style.display = 'flex';
+            signCell.style.justifyContent = 'center';
+            signCell.style.alignItems = 'center';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('aria-label', `Знак сравнения, разряд ${digits-i}`);
+            btn.className = 'compare-btn';
+            btn.textContent = '?';
+            btn.dataset.idx = i;
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                handleCompareClick(i);
+            });
+            signCell.appendChild(btn);
+            signRow.appendChild(signCell);
+            state.compareBtns[i] = btn;
+
+            // Вычитаемое
+            const subCell = document.createElement('div');
+            subCell.className = 'cell subtrahend-digit';
+            const spanSub = document.createElement('span');
+            spanSub.className = 'digit-text';
+            spanSub.textContent = currentExample.subtrahend[i];
+            subCell.appendChild(spanSub);
+            subtrahendRow.appendChild(subCell);
+
+            // Поле ввода
+            const resCell = document.createElement('div');
+            resCell.className = 'cell result-digit';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.inputMode = 'numeric';
+            input.setAttribute('aria-label', `Цифра результата, разряд ${digits-i}`);
+            input.min = 0;
+            input.max = 9;
+            input.step = 1;
+            input.pattern = '[0-9]';
+            input.maxLength = 1;
+            input.dataset.idx = i;
+            input.disabled = true;
+            input.addEventListener('input', function(e) {
+                handleInput(i);
+            });
+            resCell.appendChild(input);
+            resultRow.appendChild(resCell);
+            state.inputs[i] = input;
+        }
+
+        const lineRow = document.createElement('div');
+        lineRow.className = 'line-row';
+        const hr = document.createElement('hr');
+        const totalWidth = digits * 60 + (digits - 1) * 6;
+        
+        lineRow.appendChild(hr);
+
+        columnContainer.appendChild(plusRow);
+        columnContainer.appendChild(minusRow);
+        columnContainer.appendChild(minuendRow);
+        columnContainer.appendChild(signRow);
+        columnContainer.appendChild(subtrahendRow);
+        columnContainer.appendChild(lineRow);
+        columnContainer.appendChild(resultRow);
+
+        // Обработчик клика для заёма
+        document.querySelectorAll('.minuend-cell').forEach((cell, idx) => {
+            cell.addEventListener('click', function(e) {
+                const current = state.currentIdx;
+                if (!state.finished && current > 0 && state.selectedSign[current] === '<' && idx === current - 1 && currentExample.needBorrow[current] && !state.borrowDone[current]) {
+                    state.borrowDone[current] = true;
+                    state.plusMarks[current].classList.add('show');
+                    state.minusMarks[current-1].classList.add('show');
+                    state.answers[current] = null;
+                    state.checked[current] = false;
+                    state.correct[current] = false;
+                    const input = state.inputs[current];
+                    if (input) input.value = '';
+                    const prevIdx = current - 1;
+                    if (prevIdx >= 0) {
+                        const minCell2 = state.minCells[prevIdx];
+                        if (minCell2) minCell2.classList.remove('blink-borrow');
+                    }
+                    updateUI();
+                    setFeedback('info', '✅', 'Заём выполнен! Теперь введи результат.');
+                    state.inputs[current].focus();
+                }
+            });
+        });
+
+        updateUI();
+        updateStats();
+        setInitialFocus();
+    }
+
+    // ---------- Обновление UI ----------
+    function updateUI() {
+        const current = state.currentIdx;
+        for (let i = 0; i < NUM_DIGITS; i++) {
+            const btn = state.compareBtns[i];
+            btn.disabled = state.finished || i !== current;
+            state.minCells[i].disabled = state.finished || i !== current - 1 || state.selectedSign[current] !== '<' || !currentExample.needBorrow[current] || state.borrowDone[current];
+            const sign = state.selectedSign[i];
+            if (sign) {
+                btn.textContent = sign;
+                btn.classList.add('selected');
+                if (state.checked[i] && !state.correct[i] && state.selectedSign[i] !== getCorrectSign(i)) {
+                    btn.classList.add('wrong');
+                } else {
+                    btn.classList.remove('wrong');
+                }
+                if (state.checked[i] && state.correct[i]) {
+                    btn.classList.add('correct-symbol');
+                } else {
+                    btn.classList.remove('correct-symbol');
+                }
+            } else {
+                btn.textContent = '?';
+                btn.classList.remove('selected', 'wrong', 'correct-symbol');
+            }
+
+            const input = state.inputs[i];
+            const isSignWrong = state.selectedSign[i] !== null && state.selectedSign[i] !== getCorrectSign(i) && state.checked[i];
+            if (state.finished || state.correct[i] || isSignWrong) {
+                input.disabled = true;
+            } else if (i === current) {
+                if (state.selectedSign[i]) {
+                    input.disabled = false;
+                } else {
+                    input.disabled = true;
+                }
+            } else {
+                input.disabled = true;
+            }
+
+            if (state.answers[i] !== null) {
+                input.value = state.answers[i];
+            } else {
+                input.value = '';
+            }
+            input.classList.remove('correct', 'wrong', 'no-color');
+            if (state.checked[i]) {
+                if (state.correct[i]) {
+                    input.classList.add('correct');
+                } else {
+                    const ans = state.answers[i];
+                    const signCorrect = state.selectedSign[i] === getCorrectSign(i);
+                    if (signCorrect) {
+                        if (currentExample.needBorrow[i] && !state.borrowDone[i]) {
+                            const correctWithBorrow = getCorrectResult(i);
+                            const withoutBorrow = getResultWithoutBorrow(i);
+                            if (ans === correctWithBorrow) {
+                                input.classList.add('no-color');
+                            } else if (ans === withoutBorrow) {
+                                input.classList.add('wrong');
+                            } else {
+                                input.classList.add('wrong');
+                            }
+                        } else {
+                            input.classList.add('wrong');
+                        }
+                    } else {
+                        if (ans !== null && ans === getCorrectResult(i)) {
+                            input.classList.add('no-color');
+                        } else {
+                            input.classList.add('wrong');
+                        }
+                    }
+                }
+            }
+
+            if (currentExample.needBorrow[i] && !state.borrowDone[i] && state.checked[i] && !state.correct[i]) {
+                const prevIdx = i - 1;
+                if (prevIdx >= 0) {
+                    const minCell = state.minCells[prevIdx];
+                    if (minCell) {
+                        const ans = state.answers[i];
+                        const correctWithBorrow = getCorrectResult(i);
+                        if (input.classList.contains('wrong') || (ans === correctWithBorrow && !input.classList.contains('wrong'))) {
+                            minCell.classList.add('blink-borrow');
+                        } else {
+                            minCell.classList.remove('blink-borrow');
+                        }
+                    }
+                }
+            } else {
+                const prevIdx = i - 1;
+                if (prevIdx >= 0) {
+                    const minCell = state.minCells[prevIdx];
+                    if (minCell) minCell.classList.remove('blink-borrow');
+                }
+            }
+
+            if (state.borrowDone[i]) {
+                state.plusMarks[i].classList.add('show');
+                if (i > 0 && state.borrowDone[i]) {
+                    state.minusMarks[i-1].classList.add('show');
+                }
+            } else {
+                state.plusMarks[i].classList.remove('show');
+                if (i > 0) {
+                    state.minusMarks[i-1].classList.remove('show');
+                }
+            }
+        }
+
+        document.querySelectorAll('.minuend-cell, .subtrahend-digit').forEach(el => {
+            el.classList.remove('active-digit');
+        });
+        if (!state.finished && current >= 0) {
+            const minCell = state.minCells[current];
+            if (minCell) minCell.classList.add('active-digit');
+            const subCells = document.querySelectorAll('.subtrahend-digit');
+            if (subCells[current]) subCells[current].classList.add('active-digit');
+        }
+
+        for (let i = 0; i < NUM_DIGITS; i++) {
+            if (state.correct[i]) {
+                const prevIdx = i - 1;
+                if (prevIdx >= 0) {
+                    const minCell = state.minCells[prevIdx];
+                    if (minCell) minCell.classList.remove('blink-borrow');
+                }
+            }
+        }
+
+        updateFeedback();
+        updateStats();
+    }
+
+    function updateStats() {
+        stepNumEl.textContent = state.step;
+        errorCountEl.textContent = state.errors;
+    }
+
+    function updateFeedback() {
+        const current = state.currentIdx;
+        if (state.finished) {
+            setFeedback('success', '🎉', `Молодец! Пример решён! Ошибок: ${state.errors}`);
+            return;
+        }
+        const ans = state.answers[current];
+        const signCorrect = state.selectedSign[current] === getCorrectSign(current);
+        if (state.checked[current] && !state.correct[current]) {
+            if (!signCorrect) {
+                setFeedback('error', '❌', 'Неправильный знак! Попробуй снова.');
+                return;
+            } else {
+                if (currentExample.needBorrow[current] && !state.borrowDone[current]) {
+                    const correctWithBorrow = getCorrectResult(current);
+                    const withoutBorrow = getResultWithoutBorrow(current);
+                    if (ans === correctWithBorrow) {
+                        setFeedback('error', '⚠️', 'Если нужно занять – кликни на цифру слева.');
+                        return;
+                    } else if (ans === withoutBorrow || ans !== null) {
+                        setFeedback('error', '⚠️', 'Неправильно. Если нужно занять – кликни на цифру слева.');
+                        return;
+                    }
+                }
+                setFeedback('error', '❌', 'Неправильно. Попробуй ещё раз.');
+                return;
+            }
+        }
+        if (state.selectedSign[current]) {
+            if (currentExample.needBorrow[current] && !state.borrowDone[current]) {
+                setFeedback('info', '👆', 'Если нужно занять – кликни на цифру слева.');
+            } else {
+                setFeedback('info', '✏️', 'Введи цифру результата.');
+            }
+        } else {
+            setFeedback('info', '🔍', 'Нажми «?» и выбери знак сравнения.');
+        }
+    }
+
+    function setFeedback(type, emoji, msg) {
+        feedbackEl.className = 'feedback ' + type;
+        feedbackEl.innerHTML = `<span class="emoji">${emoji}</span> ${msg}`;
+    }
+
+    // ---------- Обработчики ----------
+    function handleCompareClick(idx) {
+        if (state.finished || idx !== state.currentIdx || state.correct[idx]) return;
+        let currentSign = state.selectedSign[idx];
+        if (currentSign === '<') {
+            state.selectedSign[idx] = '>';
+        } else if (currentSign === '>') {
+            state.selectedSign[idx] = '=';
+        } else if (currentSign === '=') {
+            state.selectedSign[idx] = '<';
+        } else {
+            state.selectedSign[idx] = '<';
+        }
+        state.checked[idx] = false;
+        state.correct[idx] = false;
+        state.answers[idx] = null;
+        state.borrowDone[idx] = false;
+        state.plusMarks[idx].classList.remove('show');
+        if (idx > 0) {
+            state.minusMarks[idx-1].classList.remove('show');
+        }
+        if (idx > 0) {
+            const minCell = state.minCells[idx-1];
+            if (minCell) minCell.classList.remove('blink-borrow');
+        }
+        const input = state.inputs[idx];
+        if (input) input.value = '';
+        updateUI();
+        if (state.selectedSign[idx] === getCorrectSign(idx)) {
+            if (currentExample.needBorrow[idx]) state.minCells[idx-1].focus();
+            else state.inputs[idx].focus();
+        }
+    }
+
+    function handleInput(idx) {
+        if (state.finished || idx !== state.currentIdx || state.correct[idx]) return;
+        const input = state.inputs[idx];
+        let val = input.value.trim();
+        if (val === '') {
+            state.answers[idx] = null;
+            state.checked[idx] = false;
+            state.correct[idx] = false;
+            updateUI();
+            return;
+        }
+        let num = Number(val);
+        if (!/^[0-9]$/.test(val)) {
+            input.value = '';
+            state.answers[idx] = null;
+            state.checked[idx] = false;
+            updateUI();
+            return;
+        }
+        input.value = num;
+        state.answers[idx] = num;
+        state.checked[idx] = true;
+
+        const selectedSign = state.selectedSign[idx];
+        if (!selectedSign) {
+            state.answers[idx] = null;
+            input.value = '';
+            state.checked[idx] = false;
+            setFeedback('error', '⚠️', 'Сначала нажми «?» и выбери знак!');
+            updateUI();
+            return;
+        }
+
+        const correctSign = getCorrectSign(idx);
+        const correctResult = getCorrectResult(idx);
+        const signCorrect = (selectedSign === correctSign);
+
+        if (signCorrect && !currentExample.needBorrow[idx]) {
+            if (num === correctResult) {
+                state.correct[idx] = true;
+                moveToNext(idx);
+            } else {
+                state.correct[idx] = false;
+                state.errors++;
+                updateUI();
+                setFeedback('error', '❌', 'Неправильно. Проверь вычисления.');
+            }
+            return;
+        }
+
+        if (signCorrect && currentExample.needBorrow[idx]) {
+            if (!state.borrowDone[idx]) {
+                const withoutBorrow = getResultWithoutBorrow(idx);
+                if (num === correctResult) {
+                    state.correct[idx] = false;
+                    updateUI();
+                    setFeedback('error', '⚠️', 'Если нужно занять – кликни на цифру слева.');
+                    return;
+                } else if (num === withoutBorrow) {
+                    state.correct[idx] = false;
+                    state.errors++;
+                    updateUI();
+                    setFeedback('error', '⚠️', 'Неправильно. Если нужно занять – кликни на цифру слева.');
+                    return;
+                } else {
+                    state.correct[idx] = false;
+                    state.errors++;
+                    updateUI();
+                    setFeedback('error', '❌', 'Неправильно. Проверь вычисления.');
+                    return;
+                }
+            } else {
+                if (num === correctResult) {
+                    state.correct[idx] = true;
+                    moveToNext(idx);
+                } else {
+                    state.correct[idx] = false;
+                    state.errors++;
+                    updateUI();
+                    setFeedback('error', '❌', 'Неправильно. Проверь вычисления.');
+                }
+                return;
+            }
+        }
+
+        // Знак неправильный
+        if (num === correctResult) {
+            state.correct[idx] = false;
+            state.errors++;
+            updateUI();
+            setFeedback('error', '❌', 'Неправильный знак! Попробуй снова.');
+        } else {
+            state.correct[idx] = false;
+            state.errors++;
+            updateUI();
+            setFeedback('error', '❌', 'Неправильный знак и цифра. Попробуй снова.');
+        }
+    }
+
+    function moveToNext(idx) {
+        let nextIdx = -1;
+        for (let i = idx - 1; i >= 0; i--) {
+            if (!state.correct[i]) {
+                nextIdx = i;
+                break;
+            }
+        }
+        if (nextIdx === -1) {
+            state.finished = true;
+            state.currentIdx = -1;
+            updateUI();
+            setFeedback('success', '🎉', `Молодец! Пример решён! Ошибок: ${state.errors}`);
+            return;
+        }
+        state.currentIdx = nextIdx;
+        state.step++;
+        updateUI();
+        state.compareBtns[nextIdx].focus();
+        const digitNames = ['тысяч', 'сотен', 'десятков', 'единиц'].slice(-NUM_DIGITS);
+        setFeedback('info', '🔍', `Теперь разряд ${digitNames[nextIdx]}. Нажми «?» и выбери знак.`);
+    }
+
+    function setInitialFocus() {
+        const current = state.currentIdx;
+        if (current >= 0 && !state.correct[current]) {
+            const input = state.inputs[current];
+            if (!input.disabled) {
+                setTimeout(() => input.focus(), 100);
+            }
+        }
+    }
+
+    // ---------- Генерация нового примера ----------
+    function generateNewExample() {
+        const numDigits = parseInt(digitsSelect.value, 10);
+        const borrowMode = borrowSelect.value;
+        currentExample = generateExample(numDigits, borrowMode);
+        state = initState(currentExample);
+        render();
+        const digitNames = ['тысяч', 'сотен', 'десятков', 'единиц'].slice(-numDigits);
+        setFeedback('info', '🔍', `Нажми «?» и выбери знак сравнения (${digitNames[numDigits-1]}).`);
+    }
+
+    // ---------- Сброс ----------
+    function resetAll() {
+        state = initState(currentExample);
+        render();
+    }
+    function updateBorrowOptions() {
+        const max = Number(digitsSelect.value) - 1;
+        for (const option of borrowSelect.options) option.disabled = option.value !== 'mixed' && Number(option.value) > max;
+        if (borrowSelect.selectedOptions[0].disabled) borrowSelect.value = String(max);
+    }
+    digitsSelect.addEventListener('change', updateBorrowOptions);
+    updateBorrowOptions();
+
+    // ---------- Инициализация ----------
+    generateBtn.addEventListener('click', generateNewExample);
+    resetBtn.addEventListener('click', resetAll);
+
+    generateNewExample();
+
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(console.error);
+  });
+}
+</script>
+</body>
+</html>
